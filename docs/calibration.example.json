@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "robot_type": "fake_robot",
+  "id": "arm_01",
+  "motors": {
+    "gripper": {
+      "id": 1,
+      "drive_mode": 0,
+      "homing_offset": 0.5,
+      "range_min": -2.0,
+      "range_max": 2.0,
+      "unit": "rad"
+    },
+    "shoulder_pan": {
+      "id": 2,
+      "drive_mode": 0,
+      "homing_offset": 0.0,
+      "range_min": -2.0,
+      "range_max": 2.0,
+      "unit": "rad"
+    }
+  }
+}
