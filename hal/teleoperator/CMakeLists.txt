@@ -1,0 +1,18 @@
+target_sources(corobot PRIVATE teleoperator.cpp)
+target_include_directories(corobot PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+
+if(BUILD_TESTING)
+    find_package(nlohmann_json 3.12 CONFIG REQUIRED)
+    add_executable(corobot_teleoperator_tests tests/contract_tests.cpp tests/fake_teleoperator.cpp)
+    target_link_libraries(corobot_teleoperator_tests PRIVATE corobot::corobot nlohmann_json::nlohmann_json)
+    target_compile_definitions(corobot_teleoperator_tests PRIVATE
+        COROBOT_EXAMPLE_TELEOPERATOR_CALIBRATION="${PROJECT_SOURCE_DIR}/docs/teleoperator-calibration.example.json")
+    if(MSVC)
+        target_compile_options(corobot_teleoperator_tests PRIVATE /W4 /permissive- /utf-8)
+    else()
+        target_compile_options(corobot_teleoperator_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    foreach(suite IN ITEMS types lifecycle action feedback calibration)
+        add_test(NAME corobot.teleoperator.${suite} COMMAND corobot_teleoperator_tests ${suite})
+    endforeach()
+endif()

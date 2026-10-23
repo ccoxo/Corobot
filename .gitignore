@@ -1,3 +1,6 @@
 /build*/
 /.tools/
+/.venv/
 /calibration/
+/python/**/__pycache__/
+/python/*.egg-info/

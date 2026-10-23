@@ -1,6 +1,6 @@
 # Robot 适配指南
 
-所有代码都在 `src/robot/`。从 [robot.hpp](../src/robot/include/corobot/robot.hpp) 阅读基类；方法旁的注释说明各自职责。
+机器人接口与测试位于 `hal/robot/`，内部标定读写与 Teleoperator 共用 `hal/common/calibration.cpp`。从 [robot.hpp](../hal/robot/include/robot.hpp) 阅读基类；方法旁的注释说明各自职责。
 
 ## 基类只负责公共部分
 
@@ -22,7 +22,7 @@
 具体子类析构时调用自己的 disconnect；C++ 基类析构函数不调用派生类纯虚方法。句柄使用 RAII 成员兜底。
 同一实例由调用方串行访问。通信丢失、校准/配置失败和动作下发失败均须清理并使连接失效。
 
-[FakeRobot](../src/robot/tests/fake_robot.hpp) 和 [实现](../src/robot/tests/fake_robot.cpp) 是可编译的小型示例，展示上述流程，不是设备驱动或通用仿真框架。
+[FakeRobot](../hal/robot/tests/fake_robot.hpp) 和 [实现](../hal/robot/tests/fake_robot.cpp) 是可编译的小型示例，展示上述流程，不是设备驱动或通用仿真框架。
 
 ## 数据与安全动作
 

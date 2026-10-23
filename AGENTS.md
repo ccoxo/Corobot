@@ -19,27 +19,41 @@
 ## 2. 注释规范 
 
 ### 2.1 格式与排版
-采用 Linux 内核经典的 `/* ... */` 风格，严禁机械堆砌 `@param`、`@return`、`@brief` 等繁琐标签：
 
-- **多行注释**：首行 `/*` 与末行 ` */` 各自独立占行，中间每行以 ` * ` 对齐：
+统一采用 `//` 行注释，不写 `/* ... */` 块注释（文件头许可证等大段法律文本除外）；公共 API 使用克制的 Doxygen `///`，不机械堆砌标签：
+
+- **单行与多行**：统一 `// ` 起头，多行注释逐行续写 `// `，并与相邻代码保持同一缩进：
+
   ```cpp
-  /*
-   * 对目标关节角度进行安全限位与步长裁剪，保证在 [|limits.min|, |limits.max|] 内。
-   * 角度单位均为弧度 (rad)。若 |limits.min > limits.max| 则抛出 std::invalid_argument。
-   */
+  // 对目标关节角度进行安全限位与步长裁剪，保证落在 [|limits.min|, |limits.max|] 内。
+  // 角度单位均为弧度 (rad)。若 |limits.min > limits.max| 则抛出 std::invalid_argument。
   double ensure_safe_goal_position(double goal, double current, PositionLimits limits);
   ```
-- **单行注释**：
+
+- **公共 API 文档**：对外暴露的类、结构体与函数用 `///`，只标注真正有信息量的 `\param`、`\returns`、`\throws`，签名自明的参数直接省略；内部实现细节用普通 `//`，不套 Doxygen：
+
   ```cpp
-  /* 通信心跳超时，先标记断开以阻断后续指令写入 */
+  /// 对目标关节角度进行安全限位与步长裁剪，返回裁剪后的目标角度 (rad)。
+  /// \throws std::invalid_argument 当 |limits.min > limits.max| 时
+  double ensure_safe_goal_position(double goal, double current, PositionLimits limits);
   ```
+
+- **函数头部承载契约**：功能、物理单位、边界条件与可能抛出的异常集中写在函数声明上方，函数体内的 `//` 只保留非直观逻辑与关键取舍：
+
+  ```cpp
+  /// 将标定数据写入 |fpath|；路径为空时使用 |calibration_fpath()|。
+  /// \throws std::runtime_error 数据无效、暂存目录被占用或文件替换失败时
+  void save_calibration(const std::filesystem::path& fpath = {});
+  ```
+
 - **语言**：所有生成与修改的代码注释、API 文档必须使用**简体中文**。
-- **排版与符号**：中西文/数字之间保持一个半角空格；注释中引用变量名或函数名时使用竖线包裹（如 `|config.id|`）。
+
+- **排版与符号**：中西文、中文与数字之间保持一个半角空格；注释中引用变量名或函数名时使用竖线包裹（如 `|config.id|`）。
 
 ### 2.2 核心准则
 1. **解释“为什么”（Why）与“做什么”（What），绝不复述“怎么做”（How）**：
    - 代码本身应当自解释。注释的首要目标是说明决策原因、特殊边界、硬件限制与算法取舍。
-   - 严禁逐行复述代码行为（例如禁止 `/* i 加 1 */`）。
+   - 严禁逐行复述代码行为（例如禁止 `// i 加 1`）。
 2. **函数头部契约，避免体内碎片注释**：
    - 在函数头部统一说明功能契约、物理单位、约束及可能抛出的异常；函数体内部尽量避免零碎注释，仅在有非直观逻辑或关键性能权衡时做简要说明。
 3. **声明与实现职责分离**：

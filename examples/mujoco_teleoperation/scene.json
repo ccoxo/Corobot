@@ -1,0 +1,9 @@
+{
+  "robot_id": "demo",
+  "domain": 77,
+  "model": "scene.xml",
+  "channels": [
+    {"name": "arm", "joint": "hinge", "actuator": "hinge_drive"},
+    {"name": "carriage", "joint": "slide", "actuator": "slide_drive"}
+  ]
+}

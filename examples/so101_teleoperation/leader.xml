@@ -1,0 +1,4 @@
+<mujoco model="SO101 LEADER - Control sliders">
+  <include file="../../models/so101/scene.xml"/>
+  <compiler meshdir="../../models/so101/assets"/>
+</mujoco>

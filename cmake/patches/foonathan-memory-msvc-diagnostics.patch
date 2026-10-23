@@ -1,0 +1,28 @@
+diff --git a/cmake/get_container_node_sizes.cmake b/cmake/get_container_node_sizes.cmake
+index b314e5c..a2cb5c4 100644
+--- a/cmake/get_container_node_sizes.cmake
++++ b/cmake/get_container_node_sizes.cmake
+@@ -30,8 +30,8 @@ function(get_alignof_type type result_var)
+ 	CXX_STANDARD_REQUIRED TRUE
+ 	)
+ 
+-    # Look for the align_of<..., ##> in the compiler error output
+-    string(REGEX MATCH "align_of<.*,[ ]*([0-9]+)[ul ]*>" align_of_matched ${align_output})
++    # 中文 MSVC 诊断转码可能将左引号和首字母合并；仍只接受编译器给出的完整数值参数。
++    string(REGEX MATCH "[a]?lign_of<[^>\r\n]*,[ ]*([0-9]+)[ul ]*>" align_of_matched "${align_output}")
+ 
+     if(align_of_matched)
+ 	set(${result_var} ${CMAKE_MATCH_1} PARENT_SCOPE)
+@@ -102,10 +102,8 @@ function(get_node_sizes_of container types align_result_var nodesize_result_var)
+ 	    message(FATAL_ERROR "Unable to determine node size of C++ container ${container} holding type ${type} - no error text matching node_size_of<##, ##, true> in compiler output |${nodesize_output}|")
+ 	endif()
+ 
+-	# Find the instance of node_size_of<##, ##, true> in the
+-	# compiler error output - the first number is the alignment,
+-	# and the second is the node size.
+-	string(REGEX MATCH "node_size_of<[ ]*([0-9]+)[ul ]*,[ ]*([0-9]+)[ul ]*,[ ]*true[ ]*>" node_size_of_match ${nodesize_output})
++	# 与对齐探针一致，兼容首字母被转码吞并；保留数值和 |true| 的严格匹配。
++	string(REGEX MATCH "[n]?ode_size_of<[ ]*([0-9]+)[ul ]*,[ ]*([0-9]+)[ul ]*,[ ]*true[ ]*>" node_size_of_match "${nodesize_output}")
+ 
+ 	if(node_size_of_match)
+ 	    # Extract the alignment and node size

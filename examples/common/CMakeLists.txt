@@ -1,0 +1,8 @@
+add_library(corobot_example_teleoperation STATIC teleoperation.cpp)
+target_include_directories(corobot_example_teleoperation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(corobot_example_teleoperation PUBLIC corobot_control)
+if(MSVC)
+    target_compile_options(corobot_example_teleoperation PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(corobot_example_teleoperation PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+endif()

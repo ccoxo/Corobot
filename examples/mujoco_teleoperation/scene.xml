@@ -1,0 +1,20 @@
+<mujoco model="corobot_position_demo">
+  <option timestep="0.001" gravity="0 0 0" integrator="implicitfast"/>
+  <worldbody>
+    <body name="arm">
+      <joint name="hinge" type="hinge" axis="0 0 1" range="-90 90" damping="1"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.03" mass="1"/>
+    </body>
+    <body name="carriage" pos="0 0.5 0">
+      <joint name="slide" type="slide" axis="1 0 0" range="-0.3 0.3" damping="1"/>
+      <geom type="sphere" size="0.05" mass="1"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="hinge_drive" joint="hinge" kp="80" kv="4" ctrlrange="-1.5 1.5"/>
+    <position name="slide_drive" joint="slide" kp="100" kv="20" ctrlrange="-0.3 0.3"/>
+  </actuator>
+  <keyframe>
+    <key name="initial" qpos="0.2 -0.1"/>
+  </keyframe>
+</mujoco>
