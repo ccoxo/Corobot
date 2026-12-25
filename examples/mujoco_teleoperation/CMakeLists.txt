@@ -1,5 +1,0 @@
-add_executable(corobot_mujoco_demo main.cpp trajectory_teleoperator.cpp)
-target_link_libraries(corobot_mujoco_demo PRIVATE corobot_example_teleoperation corobot_mujoco)
-if(MSVC)
-    target_compile_options(corobot_mujoco_demo PRIVATE /W4 /utf-8)
-endif()

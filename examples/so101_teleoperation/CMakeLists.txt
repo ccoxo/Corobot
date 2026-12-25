@@ -1,7 +1,0 @@
-add_executable(corobot_so101_demo main.cpp)
-target_link_libraries(corobot_so101_demo PRIVATE corobot_example_teleoperation corobot_mujoco)
-if(MSVC)
-    target_compile_options(corobot_so101_demo PRIVATE /W4 /utf-8)
-else()
-    target_compile_options(corobot_so101_demo PRIVATE -Wall -Wextra -Wpedantic)
-endif()

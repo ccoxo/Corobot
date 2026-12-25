@@ -1,6 +1,6 @@
 {
-  "leader": {"robot_id": "so101_leader", "domain": 81, "model": "leader.xml"},
-  "follower": {"robot_id": "so101_follower", "domain": 82, "model": "follower.xml"},
+  "leader": {"robot_id": "so101_leader", "model": "leader.xml"},
+  "follower": {"robot_id": "so101_follower", "model": "follower.xml"},
   "channels": [
     {"name": "shoulder_pan", "joint": "shoulder_pan", "actuator": "shoulder_pan"},
     {"name": "shoulder_lift", "joint": "shoulder_lift", "actuator": "shoulder_lift"},

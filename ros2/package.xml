@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>corobot_ros2</name>
+  <version>0.1.0</version>
+  <description>Native ROS 2 bridge and control nodes for Corobot HAL.</description>
+  <maintainer email="dev@corobot.local">Corobot</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_srvs</depend>
+
+  <export>
+    <build_type>cmake</build_type>
+  </export>
+</package>

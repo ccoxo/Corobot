@@ -1,5 +1,83 @@
 # 验证记录
 
+## 2026-12-25：彻底移除 Fast DDS，重构为四层低耦合原生 ROS 2 架构
+
+移除全部 Fast DDS / Fast CDR / `Simulation.idl` / SWIG / Java 相关模块（`interfaces/`、`hal/mujoco/`、`devices/ros2/`、`cmake/patches/`、`tests/simulation_smoke/`、`python/simulation/mujoco/server.py`、`python/tests/test_session.py` 及旧 DDS 示例与文档），将仓库收束为四层单向依赖架构：`hal/`（L1）← `drivers/virtual/`（L2）← `hal/control/` + `registry/`（L3）← `ros2/` + `standalone/` + `python/simulation/mujoco/`（L4）。
+
+Linux x86_64（WSL2）/ GCC 14.3.0 Release，CMake 3.22.1、Ninja 1.10.1、ROS 2 Humble（`rclcpp 16.0.19`、`sensor_msgs 4.9.2`、`std_srvs`）、MuJoCo 3.17.0、nlohmann/json 3.12.0。
+
+| 检查项 | 实际结果 |
+| --- | --- |
+| `build-release`（`COROBOT_BUILD_ROS2=OFF`） | 零警告构建通过，CTest **17/17 通过**（0.26 s），含 `corobot.registry`，无 ROS 2 / DDS 依赖 |
+| `build-ros2`（`COROBOT_BUILD_ROS2=ON`） | 零警告构建通过，CTest **19/19 通过**（0.67 s），含原生 4 节点同进程零拷贝 + 服务 + 深度图测试 `corobot.ros2.nodes` |
+| Python 单元测试（`python/tests`） | **10/10 通过**（0.496 s），零 Fast DDS 依赖 |
+| SO-ARM101 原生 ROS 2 端到端闭环（`examples/so101_teleoperation/run.py --auto --headless --cycles 220`） | 50 Hz 完成 220 周期（4.4000 s），6 关节稳态值 `(0.1500, -0.1490, 0.2010, 0.1503, 0.2000, 0.5000)`，稳态误差均 `<= 0.0010 rad` |
+| 源码树 Fast DDS / IDL / SWIG 残留检查 | 零匹配 |
+
+## 2026-12-25：SO-ARM101 ROS 2 + MuJoCo 主从仿真闭环
+
+通过 `devices/ros2/` 注册 `ros2_joint_state` 机器人/主端插件到解耦主入口 `corobot_app`（不修改 `app/main.cpp` 与 `runtime/`），复用 `python/simulation/mujoco/world.py`、`viewer.py` 与 `examples/so101_teleoperation/run.py`（`--backend ros2`）完成 SO-ARM101 六关节主从仿真闭环。
+
+- `build-release`：零警告构建，CTest **23/23 通过**。
+- `build-ros2`（`ROS_DOMAIN_ID=12`）：零警告构建，CTest **27/27 通过**（新增 `corobot.ros2.devices`）。
+- 端到端 SO-ARM101 ROS 2 闭环验证（`/usr/bin/python3 examples/so101_teleoperation/run.py --backend ros2 --auto --headless --cycles 220`）：50 Hz 完成 220 周期（4.4003 s），六关节稳态跟随值 `shoulder_pan=0.1500`、`shoulder_lift=-0.1490`、`elbow_flex=0.2010`、`wrist_flex=0.1503`、`wrist_roll=0.2000`、`gripper=0.5000`（目标 `(0.15, -0.15, 0.20, 0.15, 0.20, 0.50)`），稳态误差均 `<= 0.0010 rad`。
+
+## 2026-12-25：解耦调度主入口与设备注册表
+
+新增 `runtime/`（`corobot_runtime` / `corobot::runtime`）、内置虚拟设备插件 `devices/virtual/`（`corobot_virtual_devices` + `corobot_virtual_registration`）与统一主入口 `app/`（`corobot_app`），保持既有 `hal/`、`interfaces/` 与 `examples/` 兼容。
+
+Linux x86_64（WSL2）/ GCC 14.3.0 Release，CMake 3.22.1、Ninja 1.10.1、nlohmann/json 3.12.0（以及 `build-ros2` 中的 ROS 2 Humble `rclcpp 16.0.19`）。
+
+| 构建目录 | 开关与检查 | 实际结果 |
+| --- | --- | --- |
+| `build-release` | `COROBOT_BUILD_ROS2=OFF`、默认开启 `COROBOT_BUILD_VIRTUAL_DEVICES=ON` | 零警告构建通过，CTest 23/23 通过（含 3 组 runtime 套件与 4 组 `corobot_app` CLI/配置测试） |
+| `build-ros2` | `COROBOT_BUILD_ROS2=ON`、`ROS_DOMAIN_ID=12` | 零警告构建通过，CTest 26/26 通过 |
+| `build-no-virtual` | `COROBOT_BUILD_VIRTUAL_DEVICES=OFF` | `corobot_app` 零警告独立编译链接，`--list` 输出无具体设备、仅内置控制器，验证主入口与具体设备完全解耦 |
+
+实际命令（仓库根目录）：
+
+```sh
+cmake --build build-release
+ctest --test-dir build-release --output-on-failure
+./build-release/app/corobot_app --list
+./build-release/app/corobot_app --config docs/runtime.example.json --hz 200 --cycles 3
+cmake --build build-ros2
+ROS_DOMAIN_ID=12 ctest --test-dir build-ros2 --output-on-failure
+```
+
+## 2026-12-25：独立 ROS 2 通信扩展模块
+
+新增 `interfaces/ros2/`（`corobot_ros2` / `corobot::ros2`）及默认关闭的根目录开关 `COROBOT_BUILD_ROS2`，
+提供 `Ros2Config`、`Ros2Base`、`to_rclcpp_qos()` 及三组独立测试；不修改既有 `interfaces/dds/` 与 HAL 契约。
+
+Linux x86_64（WSL2）/ GCC 14.3.0 Release，CMake 3.22.1、Ninja 1.10.1、ROS 2 Humble（`rclcpp 16.0.19`、`rmw_fastrtps_cpp 6.2.10`、`std_msgs`、`sensor_msgs 4.9.2`）、nlohmann/json 3.12.0。
+
+| 构建目录 | 开关与检查 | 实际结果 |
+| --- | --- | --- |
+| `build-release` | `COROBOT_BUILD_ROS2=OFF`、DDS OFF、仿真 OFF，根目录构建及完整 CTest | 构建成功（零警告），16/16 通过，`CMakeCache.txt` 无 ROS 2 / DDS 依赖 |
+| `build-ros2` | `COROBOT_BUILD_ROS2=ON`、`ROS_DOMAIN_ID=12` 冲突环境下构建及完整 CTest | 构建成功（零警告），19/19 通过（含 3 组 ROS 2 测试，无重复日志初始化告警） |
+| `build-ros2-notest` | `COROBOT_BUILD_ROS2=ON`、`BUILD_TESTING=OFF` 纯库构建 | 构建成功（零警告），仅链接 `rclcpp::rclcpp`，未查找 `sensor_msgs` |
+
+三组 ROS 2 套件覆盖：
+
+- `corobot.ros2.config`：默认值、配置快照、非法 Domain / 节点名 / 命名空间 / 话题名 / QoS / 进程内约束离线拒绝及 `to_rclcpp_qos()` 映射。
+- `corobot.ros2.lifecycle`：虚生命周期与登记钩子动态分派、失败回滚及析构独立于子类 `close()`、展开后同名话题复用与类型冲突、方向/类型校验、多实例上下文隔离。
+- `corobot.ros2.communication`：`Reliable`/`BestEffort` × `Volatile`/`TransientLocal` 全组合收发与 `get_actual_qos()` 读回、`sensor_msgs::msg::JointState` 回调派发与同节点轮询订阅隔离、同节点进程内零拷贝回环及跨 Domain 隔离。
+
+实际命令（仓库根目录）：
+
+```sh
+cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCOROBOT_BUILD_ROS2=OFF -DCMAKE_PREFIX_PATH=/home/ccc/Corobot/.tools/json-install
+cmake --build build-release
+ctest --test-dir build-release --output-on-failure
+
+cmake -S . -B build-ros2 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCOROBOT_BUILD_ROS2=ON -DCMAKE_PREFIX_PATH="/home/ccc/Corobot/.tools/json-install;/opt/ros/humble"
+cmake --build build-ros2
+ROS_DOMAIN_ID=12 ctest --test-dir build-ros2 --output-on-failure
+```
+
+本次未实测 MSVC、跨主机 ROS 2 发现、CycloneDDS RMW 或真实硬件设备适配器。
+
 ## 2026-10-21：独立 DDS 模块（C++ 阶段）
 
 变更 `add-dds-base` 的 C++ 部分已实现；Python 部署参数及相应自定义配置集成测试

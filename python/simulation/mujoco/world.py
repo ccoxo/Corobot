@@ -54,7 +54,7 @@ class MujocoWorld:
             values = [getattr(binding, field) for binding in bindings]
             if len(set(values)) != len(values) or any(not value for value in values):
                 raise ValueError(f"Empty or duplicate {field}")
-        self.model = mujoco.MjModel.from_xml_path(str(model_path))
+        self.model = mujoco.MjModel.from_xml_path(str(Path(model_path).resolve()))
         self.data = mujoco.MjData(self.model)
         if not math.isfinite(self.model.opt.timestep) or self.model.opt.timestep <= 0:
             raise ValueError("Model timestep must be finite and positive")
@@ -71,20 +71,20 @@ class MujocoWorld:
             )
             if joint < 0 or actuator < 0:
                 raise ValueError("Joint or actuator not found")
-            kind = self.model.jnt_type[joint]
-            if kind not in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE):
+            kind = int(self.model.jnt_type[joint])
+            if kind not in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE)):
                 raise ValueError("Only hinge and slide joints are supported")
             model = self.model
             # 固定增益和仿射偏置必须构成位置伺服，避免将力矩输入误认成位置目标。
             gain = model.actuator_gainprm[actuator]
             bias = model.actuator_biasprm[actuator]
             if (
-                model.actuator_trntype[actuator] != mujoco.mjtTrn.mjTRN_JOINT
-                or model.actuator_trnid[actuator, 0] != joint
+                int(model.actuator_trntype[actuator]) != int(mujoco.mjtTrn.mjTRN_JOINT)
+                or int(model.actuator_trnid[actuator, 0]) != joint
                 or not np.array_equal(model.actuator_gear[actuator], [1, 0, 0, 0, 0, 0])
-                or model.actuator_dyntype[actuator] != mujoco.mjtDyn.mjDYN_NONE
-                or model.actuator_gaintype[actuator] != mujoco.mjtGain.mjGAIN_FIXED
-                or model.actuator_biastype[actuator] != mujoco.mjtBias.mjBIAS_AFFINE
+                or int(model.actuator_dyntype[actuator]) != int(mujoco.mjtDyn.mjDYN_NONE)
+                or int(model.actuator_gaintype[actuator]) != int(mujoco.mjtGain.mjGAIN_FIXED)
+                or int(model.actuator_biastype[actuator]) != int(mujoco.mjtBias.mjBIAS_AFFINE)
                 or not np.isfinite(gain).all()
                 or not np.isfinite(bias).all()
                 or gain[0] <= 0
@@ -103,7 +103,7 @@ class MujocoWorld:
                 lower, upper = max(lower, limits[0]), min(upper, limits[1])
             if not math.isfinite(lower) or not math.isfinite(upper) or lower > upper:
                 raise ValueError("Model must provide a finite feasible target range")
-            channels.append(Channel(binding.name, "rad" if kind == mujoco.mjtJoint.mjJNT_HINGE
+            channels.append(Channel(binding.name, "rad" if kind == int(mujoco.mjtJoint.mjJNT_HINGE)
                                     else "m", float(lower), float(upper)))
             self._qpos.append(int(model.jnt_qposadr[joint]))
             self._qvel.append(int(model.jnt_dofadr[joint]))

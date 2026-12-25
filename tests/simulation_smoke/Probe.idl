@@ -1,6 +1,0 @@
-struct Probe
-{
-    unsigned long request_id;
-    double value;
-    string<32> message;
-};

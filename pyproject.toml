@@ -5,15 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "corobot-simulation"
 version = "0.1.0"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.10"
 dependencies = [
-    "mujoco==3.3.7",
-    "numpy==2.5.4",
+    "mujoco>=3.3.7",
+    "numpy>=1.24",
     "pywin32==311; sys_platform == 'win32'",
 ]
-
-[dependency-groups]
-build = ["swig==4.1.1"]
 
 [tool.setuptools.packages.find]
 where = ["python"]
